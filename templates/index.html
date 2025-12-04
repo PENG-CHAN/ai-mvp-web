@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI 學測家教 MVP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      padding: 16px;
+      background: #ffffff;
+    }
+
+    h1 {
+      font-size: 22px;
+      text-align: center;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: #f9fafb;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+
+    .upload-label {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      text-align: center;
+      border-radius: 999px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      margin-bottom: 8px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .preview {
+      margin-top: 16px;
+    }
+
+    .preview-title {
+      font-size: 14px;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .preview img {
+      width: 100%;
+      border-radius: 12px;
+    }
+
+    .empty-preview {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed #d1d5db;
+    }
+
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>AI 學測家教</h1>
+    <div class="subtitle">拍一張題目照，這是雲端版本 v0.1 ☁️</div>
+
+    <div class="card">
+      <label for="file-input" class="upload-label">
+        拍照或上傳題目
+      </label>
+      <div class="hint">
+        建議直式拍攝，讓題目文字清楚、不要切到邊
+      </div>
+
+      <input
+        id="file-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+      />
+
+      <div class="preview" id="preview">
+        <div class="empty-preview">
+          尚未選擇題目圖片
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      MVP v0.1 — 目前先做上傳畫面，之後再接 OCR / AI
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('file-input');
+    const preview = document.getElementById('preview');
+
+    fileInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        preview.innerHTML = `
+          <div class="preview-title">目前選擇的題目圖片：</div>
+          <img src="${e.target.result}" alt="題目預覽">
+        `;
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
