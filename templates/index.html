@@ -94,6 +94,28 @@
       border: 1px dashed #d1d5db;
     }
 
+    .title {
+      font-size: 14px;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .box {
+      width: 100%;
+      min-height: 120px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      padding: 8px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
     .footer {
       margin-top: 24px;
       text-align: center;
@@ -105,8 +127,9 @@
 <body>
   <div class="app">
     <h1>AI 學測家教</h1>
-    <div class="subtitle">拍一張題目照，這是雲端版本 v0.1 ☁️</div>
+    <div class="subtitle">拍題目 → OCR → AI 解題（MVP v0.3）</div>
 
+    <!-- 上傳 & 預覽 -->
     <div class="card">
       <label for="file-input" class="upload-label">
         拍照或上傳題目
@@ -129,19 +152,38 @@
       </div>
     </div>
 
+    <!-- OCR 結果 -->
+    <div class="card">
+      <div class="title">OCR 轉成的題目文字：</div>
+      <div id="ocr-text" class="box">尚未辨識</div>
+      <div id="ocr-status" class="status"></div>
+    </div>
+
+    <!-- AI 解題結果 -->
+    <div class="card">
+      <div class="title">AI 解題結果：</div>
+      <div id="answer-text" class="box">尚未解題</div>
+      <div id="answer-status" class="status"></div>
+    </div>
+
     <div class="footer">
-      MVP v0.1 — 目前先做上傳畫面，之後再接 OCR / AI
+      現在：拍照 → 自動 OCR & 解題。之後再加更多功能。
     </div>
   </div>
 
   <script>
     const fileInput = document.getElementById('file-input');
     const preview = document.getElementById('preview');
+    const ocrTextEl = document.getElementById('ocr-text');
+    const ocrStatusEl = document.getElementById('ocr-status');
+    const answerTextEl = document.getElementById('answer-text');
+    const answerStatusEl = document.getElementById('answer-status');
 
     fileInput.addEventListener('change', function () {
       const file = this.files[0];
       if (!file) return;
 
+      // 顯示圖片預覽
       const reader = new FileReader();
       reader.onload = function (e) {
         preview.innerHTML = `
@@ -150,7 +192,72 @@
         `;
       };
       reader.readAsDataURL(file);
+
+      // 呼叫後端：OCR + 解題
+      runOcrAndSolve(file);
     });
+
+    function runOcrAndSolve(file) {
+      const formData = new FormData();
+      formData.append('image', file);
+
+      ocrTextEl.textContent = '辨識中...';
+      ocrStatusEl.textContent = '正在呼叫伺服器進行 OCR，請稍候。';
+      answerTextEl.textContent = '等待 OCR 結果中...';
+      answerStatusEl.textContent = '';
+
+      fetch('/ocr', {
+        method: 'POST',
+        body: formData,
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.text) {
+            const questionText = data.text;
+            ocrTextEl.textContent = questionText;
+            ocrStatusEl.textContent = '✅ OCR 完成，正在解題中…';
+
+            // 用 OCR 文字呼叫 /solve
+            solveFromText(questionText);
+          } else {
+            ocrTextEl.textContent = '辨識失敗，請換一張更清楚的照片。';
+            ocrStatusEl.textContent = data.error || '';
+            answerTextEl.textContent = '無法解題（OCR 失敗）。';
+          }
+        })
+        .catch((err) => {
+          console.error(err);
+          ocrTextEl.textContent = '伺服器錯誤，請稍後再試一次。';
+          ocrStatusEl.textContent = '';
+          answerTextEl.textContent = '無法解題。';
+        });
+    }
+
+    function solveFromText(questionText) {
+      answerTextEl.textContent = '解題中...';
+      answerStatusEl.textContent = '正在請 AI 解題。';
+
+      fetch('/solve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: questionText }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.answer) {
+            answerTextEl.textContent = data.answer;
+            answerStatusEl.textContent = '✅ 解題完成';
+          } else {
+            answerTextEl.textContent = '解題失敗，請稍後再試。';
+            answerStatusEl.textContent = data.error || '';
+          }
+        })
+        .catch((err) => {
+          console.error(err);
+          answerTextEl.textContent = '伺服器錯誤，解題失敗。';
+          answerStatusEl.textContent = '';
+        });
+    }
   </script>
 </body>
 </html>
